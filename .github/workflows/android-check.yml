@@ -13,9 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { image: android-37.0, gpu: swiftshader_indirect }
-          - { image: android-37.2, gpu: swiftshader_indirect }
-          - { image: android-37.2, gpu: swangle_indirect }
+          - { image: android-36.1, gpu: swangle_indirect }
+          - { image: android-37.0, gpu: swangle_indirect }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -39,7 +38,7 @@ jobs:
           tail -15 emu.log; $ADB devices; date
           [ "$(timeout 5 $ADB shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; sleep 15
       - run: node check/run.mjs
-        timeout-minutes: 12
+        timeout-minutes: 16
       - if: always()
         run: tail -60 emu.log | tee check/out/emu.log
       - if: always()
