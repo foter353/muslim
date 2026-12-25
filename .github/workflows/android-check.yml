@@ -30,7 +30,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [android-35, android-36.1]
+        include:
+          - { image: android-36.1, gpu: swangle_indirect }
+          - { image: android-36, gpu: swiftshader_indirect }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -49,12 +51,14 @@ jobs:
           echo no | $SDK/avdmanager create avd -n t -k "system-images;${{ matrix.image }};google_apis;x86_64" -d pixel_6
           echo "$ANDROID_HOME/platform-tools" >> $GITHUB_PATH
           ls $ANDROID_AVD_HOME; ls -l /dev/kvm; date
-          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 4096 -cores 4 > emu.log 2>&1 &
+          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-snapshot -no-boot-anim -gpu ${{ matrix.gpu }} -memory 4096 -cores 4 > emu.log 2>&1 &
           for i in $(seq 1 100); do [ "$(timeout 5 $ADB shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 3; done
           tail -15 emu.log; $ADB devices; date
           [ "$(timeout 5 $ADB shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; sleep 15
       - run: node check/run.mjs
         timeout-minutes: 12
+      - if: always()
+        run: tail -60 emu.log | tee check/out/emu.log
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "result-${{ matrix.image }}", path: check/out }
