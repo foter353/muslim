@@ -1,0 +1,10 @@
+{
+  "appId": "io.github.foter353.nur",
+  "appName": "Нур",
+  "webDir": "dist",
+  "backgroundColor": "#170d05",
+  "plugins": {
+    "SystemBars": { "style": "DARK", "initialViewportFitValueHint": "cover" },
+    "LocalNotifications": { "smallIcon": "ic_stat_nur", "iconColor": "#F0940A", "sound": "namaz.wav" }
+  }
+}

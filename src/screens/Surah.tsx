@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { downloadSurah, playSurah, PREVIEW, RECITERS, stop, toggle, usePlayer } from '../lib/audio'
+import { downloadSurah, playSurah, RECITERS, stop, toggle, usePlayer } from '../lib/audio'
 import { ayahCount, useT } from '../lib/i18n'
+import { NATIVE, PREVIEW } from '../lib/platform'
 import { SURAHS, surahName, TRANSLATIONS, useText } from '../lib/quran'
 import { go } from '../lib/router'
 import { get, set, useStore } from '../lib/store'
@@ -90,7 +91,7 @@ export function Surah({ n, at }: { n: number; at?: number }) {
         <div className="group">
           <Pick label={t('translation')} value={s.translation} options={translationOptions(t('noTranslation'))} onChange={(translation) => set({ translation })} />
           <Pick label={t('reciter')} value={s.reciter} options={reciterOptions(s.lang)} onChange={(reciter) => { stop(); set({ reciter }) }} />
-          {!PREVIEW && 'serviceWorker' in navigator && <SaveAudio n={n} />}
+          {(NATIVE || (!PREVIEW && 'serviceWorker' in navigator)) && <SaveAudio n={n} />}
         </div>
       </Sheet>
     </div>

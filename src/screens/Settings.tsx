@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { PREVIEW, stop } from '../lib/audio'
+import { stop } from '../lib/audio'
 import { haptic, tick } from '../lib/feedback'
 import { placeName, useT } from '../lib/i18n'
 import { fire } from '../lib/notify'
+import { NATIVE, PREVIEW } from '../lib/platform'
 import { autoMethod, FIVE, METHODS, type MethodId } from '../lib/prayer'
 import { set, useStore, type State } from '../lib/store'
 import { Icon } from '../ui/Icon'
@@ -52,9 +53,9 @@ export function Settings() {
           {FIVE.map((p) => <Toggle key={p} label={t(p)} value={s.notifyFor[p]} onChange={(on) => set({ notifyFor: { ...s.notifyFor, [p]: on } })} />)}
           <Row label={t('test')} icon="bell" onClick={() => void fire(t('begins', { p: t('dhuhr') }), 'test')} />
         </>}
-        <Row label={t('toCalendar')} icon="calendar" onClick={() => void exportCalendar(t)} />
+        {!NATIVE && <Row label={t('toCalendar')} icon="calendar" onClick={() => void exportCalendar(t)} />}
       </div>
-      <p className="note">{t('notifyHint')}</p>
+      <p className="note">{t(NATIVE ? 'notifyHintApp' : 'notifyHint')}</p>
       <h2 className="section">{t('quran')}</h2>
       <div className="group">
         <Pick label={t('translation')} value={s.translation} options={translationOptions(t('noTranslation'))} onChange={(translation) => set({ translation })} />
@@ -72,7 +73,7 @@ export function Settings() {
       <div className="group pad"><Segments label={t('language')} value={s.lang} options={[['ru', 'Русский'], ['ar', 'العربية']]} onChange={(lang) => set({ lang })} /></div>
       <h2 className="section">{t('app')}</h2>
       <div className="group">
-        {!PREVIEW && <Row label={t(installed ? 'installed' : 'install')} icon={installed ? 'check' : 'download'} onClick={installed ? undefined : () => setSheet('install')} />}
+        {!PREVIEW && !NATIVE && <Row label={t(installed ? 'installed' : 'install')} icon={installed ? 'check' : 'download'} onClick={installed ? undefined : () => setSheet('install')} />}
         <Row label={t('sources')} icon="quran" onClick={() => setSheet('sources')} />
         <Row label={t('wipe')} icon="trash" onClick={() => setSheet('wipe')} />
       </div>

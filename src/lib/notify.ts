@@ -1,17 +1,20 @@
-import { FIVE, timesFor, upcoming, dayIn, type Config } from './prayer'
+import { nextPrayers, upcoming, type Config } from './prayer'
 import { clock, placeName, translate } from './i18n'
 import { chime, haptic } from './feedback'
-import { PREVIEW } from './audio'
+import { fireNative, askNative } from './native'
+import { NATIVE, PREVIEW } from './platform'
 import { get } from './store'
 import { toast } from './toast'
 
 export async function askNotifications(): Promise<'granted' | 'denied' | 'none'> {
+  if (NATIVE) return askNative()
   if (PREVIEW || !('Notification' in window)) return 'none'
   const p = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission
   return p === 'granted' ? 'granted' : 'denied'
 }
 
 export async function fire(text: string, tag: string) {
+  if (NATIVE) return fireNative(text)
   toast(text, undefined, 12000)
   chime()
   haptic('done')
@@ -49,16 +52,12 @@ export function startReminders() {
 export function calendarFile(now: Date, days: number, cfg: Config & ReturnType<typeof get>) {
   const stamp = (d: Date) => d.toISOString().replace(/[-:]|\.\d+/g, '')
   const esc = (t: string) => t.replace(/[\\,;]/g, '\\$&')
-  const { y, m, d } = dayIn(now, cfg.place.tz)
   const city = placeName(cfg.place, cfg.lang)
-  const events = Array.from({ length: days }, (_, i) => new Date(y, m - 1, d + i)).flatMap((date) => {
-    const t = timesFor({ y: date.getFullYear(), m: date.getMonth() + 1, d: date.getDate() }, cfg)
-    return FIVE.filter((p) => cfg.notifyFor[p] && t[p] > now).flatMap((p) => {
-      const name = translate(cfg.lang, p)
-      const alarm = (min: number) => ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(name)}`, `TRIGGER:-PT${min}M`, 'END:VALARM']
-      return ['BEGIN:VEVENT', `UID:${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}-${p}@nur`, `DTSTAMP:${stamp(now)}`, `DTSTART:${stamp(t[p])}`, 'DURATION:PT15M',
-        `SUMMARY:${esc(`${name} ${clock(t[p], cfg.place.tz)}`)}`, `LOCATION:${esc(city)}`, 'TRANSP:TRANSPARENT', ...alarm(0), ...(cfg.notifyBefore ? alarm(cfg.notifyBefore) : []), 'END:VEVENT']
-    })
+  const events = nextPrayers(now, days, cfg).filter((x) => cfg.notifyFor[x.id]).flatMap(({ id, at, day }) => {
+    const name = translate(cfg.lang, id)
+    const alarm = (min: number) => ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(name)}`, `TRIGGER:-PT${min}M`, 'END:VALARM']
+    return ['BEGIN:VEVENT', `UID:${day.y}-${day.m}-${day.d}-${id}@nur`, `DTSTAMP:${stamp(now)}`, `DTSTART:${stamp(at)}`, 'DURATION:PT15M',
+      `SUMMARY:${esc(`${name} ${clock(at, cfg.place.tz)}`)}`, `LOCATION:${esc(city)}`, 'TRANSP:TRANSPARENT', ...alarm(0), ...(cfg.notifyBefore ? alarm(cfg.notifyBefore) : []), 'END:VEVENT']
   })
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Nur//Prayer times//RU', 'CALSCALE:GREGORIAN', `X-WR-CALNAME:${esc(translate(cfg.lang, 'times'))}`, ...events, 'END:VCALENDAR']
     .map((l) => l.replace(/(.{35})(?=.)/gu, '$1\r\n ')).join('\r\n') + '\r\n'

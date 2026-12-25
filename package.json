@@ -7,11 +7,16 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "build:preview": "tsc --noEmit && vite build --mode preview && node scripts/preview-audio.mjs",
+    "build:android": "npm run build && cap sync android && cd android && ./gradlew assembleRelease",
     "preview": "vite preview",
     "test": "vitest run",
     "data": "node scripts/build-data.mjs"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/local-notifications": "^9.0.1",
     "@fontsource-variable/inter": "^6.0.0",
     "@fontsource/amiri-quran": "^6.0.0",
     "adhan": "^4.4.6",
@@ -22,6 +27,7 @@
     "zustand": "^5.1.1"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

@@ -76,6 +76,16 @@ export function upcoming(now: Date, cfg: Config): { prev: Moment; next: Moment; 
   return { prev: all[i - 1], next: all[i], list: all.slice(i, i + 5) }
 }
 
+/** Все обязательные намазы на ближайшие дни, начиная с now */
+export function nextPrayers(now: Date, days: number, cfg: Config): (Moment & { day: Day })[] {
+  const { y, m, d } = dayIn(now, cfg.place.tz)
+  return Array.from({ length: days }, (_, i) => new Date(y, m - 1, d + i)).flatMap((n) => {
+    const day = { y: n.getFullYear(), m: n.getMonth() + 1, d: n.getDate() }
+    const t = timesFor(day, cfg)
+    return FIVE.map((id) => ({ id, at: t[id], day }))
+  }).filter((x) => x.at > now)
+}
+
 /** Оставшееся время: часы и минуты, а в последний час — минуты и секунды */
 export function split(ms: number) {
   const s = Math.max(0, Math.floor(ms / 1000))

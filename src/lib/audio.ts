@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { translate } from './i18n'
+import { NATIVE, PREVIEW } from './platform'
 import { SURAHS, surahName } from './quran'
 import { get, set } from './store'
 import { toast } from './toast'
@@ -14,9 +15,8 @@ export const RECITERS: [id: string, ru: string, ar: string][] = [
 ]
 export const reciterName = () => { const s = get(); return RECITERS.find((r) => r[0] === s.reciter)![s.lang === 'ar' ? 2 : 1] }
 
-// Просмотр внутри Claude не пускает звук с других сайтов: туда кладётся несколько файлов рядом со страницей
-export const PREVIEW = import.meta.env.MODE === 'preview'
 const file = (s: number, a: number) => `${String(s).padStart(3, '0')}${String(a).padStart(3, '0')}.mp3`
+// В просмотре звук с других сайтов заблокирован: туда кладётся несколько файлов рядом со страницей
 const url = (s: number, a: number, reciter = get().reciter) => (PREVIEW ? `audio/${file(s, a)}` : `https://everyayah.com/data/${reciter}/${file(s, a)}`)
 const available = (s: number, a: number) => !PREVIEW || s === 1 || s >= 112 || (s === 2 && a === 255)
 
@@ -32,12 +32,20 @@ ahead.preload = 'auto'
 /** a = 0 — басмала перед сурой: в чтении она записана отдельным файлом (1:1) */
 const src = (s: number, a: number) => (a ? url(s, a) : url(1, 1))
 
+async function load(from: string, saved: boolean) {
+  audio.pause()
+  // На сайте скачанный файл отдаёт service worker, в приложении Android его нет, поэтому берём из кэша сами
+  const hit = NATIVE && saved ? await (await caches.open('audio')).match(from) : undefined
+  if (audio.src.startsWith('blob:')) URL.revokeObjectURL(audio.src)
+  audio.src = hit ? URL.createObjectURL(await hit.blob()) : from
+  void audio.play().catch(() => {}) // об ошибке сообщит событие error
+}
+
 function start(s: number, a: number, whole: boolean) {
   if (!available(s, a || 1)) { toast(translate(get().lang, 'audioPreview')); return }
   st({ s, a, whole, playing: true, open: true })
-  audio.src = src(s, a)
-  void audio.play().catch(() => {}) // об ошибке сообщит событие error
-  if (whole && a < SURAHS[s - 1].count) ahead.src = src(s, a + 1)
+  void load(src(s, a), get().audio.includes(`${get().reciter}/${s}`))
+  if (whole && a < SURAHS[s - 1].count && !NATIVE) ahead.src = src(s, a + 1)
   if ('mediaSession' in navigator)
     navigator.mediaSession.metadata = new MediaMetadata({
       title: `${surahName(SURAHS[s - 1], get().lang)}${a ? `, ${s}:${a}` : ''}`, artist: reciterName(), artwork: [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }],
@@ -66,7 +74,7 @@ if ('mediaSession' in navigator) {
   on('play', toggle); on('pause', toggle); on('nexttrack', () => step(1)); on('previoustrack', () => step(-1)); on('stop', stop)
 }
 
-/** Скачивает чтение суры в кэш, откуда его без сети отдаёт service worker */
+/** Скачивает чтение суры в кэш, чтобы слушать без сети */
 export async function downloadSurah(s: number, onProgress: (percent: number) => void) {
   const { reciter } = get()
   const cache = await caches.open('audio')
