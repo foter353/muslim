@@ -24,8 +24,9 @@ export function Qibla() {
   const angle = useRef(0) // накопленный угол: круг не делает лишний оборот на переходе 359° → 0°
 
   function rotate(h: number) {
+    if (!dial.current) return // датчик успел прислать данные, когда экран уже закрылся
     angle.current += turn(wrap(-angle.current), h) * -1
-    dial.current!.style.transform = `rotate(${angle.current}deg)`
+    dial.current.style.transform = `rotate(${angle.current}deg)`
     // Буквы сторон света остаются вертикальными
     box.current!.style.setProperty('--up', `${-angle.current}deg`)
     setHeading(Math.round(h * 10) / 10)
