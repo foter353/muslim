@@ -1,8 +1,11 @@
+import { SystemBars, SystemBarsStyle } from '@capacitor/core'
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { usePlayer } from './lib/audio'
 import { locate } from './lib/cities'
+import { startNative } from './lib/native'
 import { startReminders } from './lib/notify'
+import { NATIVE } from './lib/platform'
 import { SURAHS } from './lib/quran'
 import { useRoute } from './lib/router'
 import { get, set, useStore } from './lib/store'
@@ -40,11 +43,13 @@ export function App() {
   const n = Number(a)
   const surah = route === 'quran' && SURAHS[n - 1] ? n : 0
 
-  useEffect(startReminders, [])
+  useEffect(NATIVE ? startNative : startReminders, [])
   // Если доступ к геолокации уже дан, тихо обновляем место: человек мог переехать
   useEffect(() => {
     if (get().place.src !== 'gps') return
-    navigator.permissions?.query({ name: 'geolocation' }).then((p) => (p.state === 'granted' ? locate() : null)).then((place) => { if (place) set({ place }) }, () => {})
+    // В приложении Android разрешение выдаёт система, а permissions.query о нём не знает
+    const allowed = NATIVE ? Promise.resolve(true) : navigator.permissions?.query({ name: 'geolocation' }).then((p) => p.state === 'granted')
+    allowed?.then((yes) => (yes ? locate() : null)).then((place) => { if (place) set({ place }) }, () => {})
   }, [])
   useLayoutEffect(() => {
     const root = document.documentElement
@@ -54,6 +59,9 @@ export function App() {
       root.dataset.palette = palette
       root.lang = lang
       root.dir = lang === 'ar' ? 'rtl' : 'ltr'
+      // До WebView 140 страница не заходит под системные полосы: под ними тёмный фон окна, и значки должны быть светлыми
+      const under = +(navigator.userAgent.match(/Chrome\/(\d+)/)?.[1] ?? 0) >= 140
+      if (NATIVE) void SystemBars.setStyle({ style: under && root.dataset.mode === 'light' ? SystemBarsStyle.Light : SystemBarsStyle.Dark })
       document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg-a').trim())
     }
     apply()

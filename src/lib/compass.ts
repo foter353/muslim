@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import geomagnetism from 'geomagnetism'
-import { PREVIEW } from './audio'
+import { NATIVE, PREVIEW } from './platform'
 
 type IosEvent = DeviceOrientationEvent & { webkitCompassHeading?: number; webkitCompassAccuracy?: number }
 type Status = 'off' | 'waiting' | 'on' | 'denied' | 'none'
@@ -50,7 +50,8 @@ export function useCompass(lat: number, lng: number, onHeading: (trueHeading: nu
   async function start() {
     try {
       if (PREVIEW) await (await (window as any).claude?.use('permissions'))?.request(['motion'])
-      const ask = (window.DeviceOrientationEvent as any)?.requestPermission
+      // В приложении Android датчики доступны без запроса
+      const ask = !NATIVE && (window.DeviceOrientationEvent as any)?.requestPermission
       if (ask && (await ask.call(DeviceOrientationEvent)) !== 'granted') return setStatus('denied')
       setStatus('waiting')
     } catch { setStatus(PREVIEW ? 'none' : 'denied') }

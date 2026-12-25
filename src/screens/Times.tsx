@@ -2,6 +2,7 @@ import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { clock, formatDate, hijri, placeName, useT } from '../lib/i18n'
 import { askNotifications, saveCalendar } from '../lib/notify'
+import { NATIVE } from '../lib/platform'
 import { autoMethod, dayIn, PRAYERS, split, timesFor, upcoming, type PrayerId } from '../lib/prayer'
 import { go } from '../lib/router'
 import { set, useStore } from '../lib/store'
@@ -68,7 +69,7 @@ export function Times() {
       <div className="group">
         <Row icon="pin" label={placeName(s.place, s.lang)} value={s.place.cc} onClick={() => go('prefs')} />
         <Row icon="settings" label={t('method')} hint={method} onClick={() => go('prefs')} />
-        <Row icon="calendar" label={t('toCalendar')} onClick={() => void exportCalendar(t)} />
+        {!NATIVE && <Row icon="calendar" label={t('toCalendar')} onClick={() => void exportCalendar(t)} />}
       </div>
       <p className="note">{t('timesNote')}</p>
     </div>
