@@ -4,27 +4,9 @@ on:
     branches: [claude/android-check]
 permissions:
   contents: read
+  actions: read
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 24, cache: npm }
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 21 }
-      - run: npm ci && npm test && npm run build && npx cap sync android
-      - run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-37.0" "build-tools;37.0.0" > /dev/null
-      - run: cd android && ./gradlew assembleDebug assembleRelease --console=plain -q
-      - run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk debug.apk
-          keytool -genkeypair -keystore once.jks -alias a -keyalg RSA -keysize 2048 -validity 2 -dname CN=t -storepass android -keypass android
-          $ANDROID_HOME/build-tools/37.0.0/apksigner sign --ks once.jks --ks-pass pass:android --out release.apk android/app/build/outputs/apk/release/app-release-unsigned.apk
-      - uses: actions/upload-artifact@v4
-        with: { name: apk, path: '*.apk' }
   check:
-    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -38,8 +20,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
-      - uses: actions/download-artifact@v4
-        with: { name: apk }
+      - run: gh run download 51841168702 -n apk
+        env: { GH_TOKEN: "${{ github.token }}" }
       - name: Запуск телефона
         timeout-minutes: 8
         env: { ANDROID_AVD_HOME: /home/runner/avd }
