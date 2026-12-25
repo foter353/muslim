@@ -59,7 +59,9 @@ export function App() {
       root.dataset.palette = palette
       root.lang = lang
       root.dir = lang === 'ar' ? 'rtl' : 'ltr'
-      if (NATIVE) void SystemBars.setStyle({ style: root.dataset.mode === 'light' ? SystemBarsStyle.Light : SystemBarsStyle.Dark })
+      // До WebView 140 страница не заходит под системные полосы: под ними тёмный фон окна, и значки должны быть светлыми
+      const under = +(navigator.userAgent.match(/Chrome\/(\d+)/)?.[1] ?? 0) >= 140
+      if (NATIVE) void SystemBars.setStyle({ style: under && root.dataset.mode === 'light' ? SystemBarsStyle.Light : SystemBarsStyle.Dark })
       document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg-a').trim())
     }
     apply()

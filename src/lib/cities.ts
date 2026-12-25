@@ -42,9 +42,11 @@ export async function placeAt(lat: number, lng: number): Promise<Place> {
   return { ...toPlace(near, zones), lat, lng, src: 'gps' }
 }
 
-export const locate = () =>
-  new Promise<Place>((ok, fail) => {
-    if (!navigator.geolocation) return fail(new Error('none'))
-    navigator.geolocation.getCurrentPosition((p) => placeAt(p.coords.latitude, p.coords.longitude).then(ok, fail), fail,
-      { timeout: 12000, maximumAge: 600000 })
-  })
+const position = (enableHighAccuracy: boolean, timeout: number) =>
+  new Promise<GeolocationPosition>((ok, fail) => navigator.geolocation.getCurrentPosition(ok, fail, { enableHighAccuracy, timeout, maximumAge: 600000 }))
+
+export async function locate(): Promise<Place> {
+  // По вышкам и Wi-Fi быстрее. Если такой службы на телефоне нет, включаем GPS.
+  const { coords } = await position(false, 8000).catch((e) => { if (e.code === 1) throw e; return position(true, 25000) })
+  return placeAt(coords.latitude, coords.longitude)
+}
